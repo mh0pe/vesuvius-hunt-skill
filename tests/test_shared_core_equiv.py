@@ -12,9 +12,16 @@ FAST_C = ROOT / "language" / "fast_search.c"
 
 
 def test_fast_search_sha256_matches_verda_offload():
-    peer = ROOT.parent / "verda-offload" / "native" / "fast_search.c"
-    if not peer.exists():
-        pytest.skip("verda-offload sibling fork not present")
+    peer = next(
+        (
+            ROOT.parent / name / "native" / "fast_search.c"
+            for name in ("vesuvius-accelerators", "verda-offload")
+            if (ROOT.parent / name / "native" / "fast_search.c").exists()
+        ),
+        None,
+    )
+    if peer is None:
+        pytest.skip("vesuvius-accelerators sibling fork not present")
     assert hashlib.sha256(FAST_C.read_bytes()).digest() == hashlib.sha256(peer.read_bytes()).digest()
 
 
