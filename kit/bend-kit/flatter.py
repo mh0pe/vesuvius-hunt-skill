@@ -1,0 +1,13 @@
+# could the sheet be laid flatter? the page with its bends taken out (along, down) against the page as it is: rows' slope left, lengths, kinks. python3 flatter.py <scroll> <flat folder>
+import sys,csv,os,numpy as np; from bend import grad
+sc,fo=sys.argv[1:3]; T=[]
+bend_dir=os.environ.get('BEND_DIR',os.path.join(fo,'bend'))
+for r in csv.DictReader(open(f'{fo}/SHEETS.csv')):
+    s=r['sheet']
+    try: q=np.load(f'{bend_dir}/{s}_bend.npz')
+    except FileNotFoundError: continue
+    D,A,k=q['down'].astype(float),q['along'].astype(float),np.isfinite(q['down']); mm=float(q['mm_per_cell']); vy,vx=grad(D,k); uy,ux=grad(A,k); J=np.stack([np.stack([ux,uy],-1),np.stack([vx,vy],-1)],-2)/mm; P=np.zeros_like(J); P[...,0,0]=np.where(np.isfinite(q['stretch_along']),q['stretch_along'],1); P[...,1,1]=np.where(np.isfinite(q['stretch_down']),q['stretch_down'],1); g=np.isfinite(J).all((-1,-2)); F=J[g]@np.linalg.inv(P[g]); sv=np.linalg.svd(F,compute_uv=False); sl=q['slope'][k]; res=np.abs(q['read_slope']-q['slope'])[k]; c=float(r['papyrus_cm2']);
+    old=np.abs(np.r_[q['stretch_along'][k],q['stretch_down'][k]]-1); y=np.arange(D.shape[0])[:,None]*mm; w=np.nanmedian(np.where(k,D-y,np.nan),0); T.append([s,c,*[float(np.nanpercentile(np.abs(x),p)) for x,p in ((sl,50),(sl,90),(res,50),(res,90))],float(np.percentile(np.abs(np.log(sv)),50)),float(np.percentile(np.abs(np.log(sv)),90)),float(np.nanpercentile(old,50)),float(np.nanpercentile(old,90)),float(np.nanpercentile(w,97.5)-np.nanpercentile(w,2.5)),float((np.abs(sl)>5).mean())])
+    if len(sys.argv)>3 or int(s.split('_j')[1])<=5: x=T[-1]; print(f"{s} {c:.0f} cm2: rows off level {x[2]:.1f} (worst tenth {x[3]:.1f}) degrees -> left {x[4]:.1f} ({x[5]:.1f}); lengths the new page would change: {100*x[6]:.1f}% ({100*x[7]:.1f}%), the page has now {100*x[8]:.1f}% ({100*x[9]:.1f}%); row wanders {x[10]:.1f} mm; over 5 degrees {100*x[11]:.0f}%")
+if not T: raise SystemExit('No bend files found. Set BEND_DIR to the output folder of bend.py.')
+a=np.array([t[1:] for t in T]); w=a[:,0]/a[:,0].sum(); m=(a*w[:,None]).sum(0); print(f"{sc} {len(T)} sheets, {a[:,0].sum():.0f} cm2, by area: rows off level {m[1]:.1f} (worst tenth {m[2]:.1f}) -> {m[3]:.1f} ({m[4]:.1f}) degrees; lengths change {100*m[5]:.1f}% ({100*m[6]:.1f}%), now {100*m[7]:.1f}% ({100*m[8]:.1f}%); over 5 degrees {100*m[10]:.0f}% of the papyrus"); csv.writer(open(f'{bend_dir}/FLATTER.csv','w')).writerows([['sheet','papyrus_cm2','slope_middle','slope_90','slope_left_middle','slope_left_90','length_change_middle','length_change_90','page_error_now_middle','page_error_now_90','row_wanders_mm','share_over_5_degrees']]+[[x[0]]+[round(v,3) for v in x[1:]] for x in T])
