@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest pytest-cov
+
+      - name: Build optional C99 fast_search kernel
+        run: cc -O3 -std=c99 -shared -fPIC -o language/libfast_search.so language/fast_search.c -lm
+
+      - name: Run unit tests with >=95% statement coverage
+        run: |
+          NUMBA_DISABLE_JIT=1 python -m pytest \
+            --cov=scripts --cov=language --cov=kit \
+            --cov-config=.coveragerc \
+            --cov-report=term-missing \
+            --cov-report=json:/tmp/cov.json \
+            --cov-fail-under=95 \
+            tests
+
+      - name: Verify coverage SVG badge
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+
+          svg_path = Path("assets/coverage.svg")
+          assert svg_path.is_file(), "Missing assets/coverage.svg"
+          svg_text = svg_path.read_text(encoding="utf-8")
+          matches = re.findall(r"(\d+(?:\.\d+)?)%", svg_text)
+          assert matches, f"No coverage percentage found in {svg_path}"
+          badge_pct = float(matches[0])
+          measured_pct = float(json.loads(Path("/tmp/cov.json").read_text(encoding="utf-8"))["totals"]["percent_covered"])
+          assert badge_pct >= 95.0, f"Badge percentage {badge_pct:.1f}% < 95.0%"
+          assert abs(badge_pct - measured_pct) <= 1.0, (
+              f"Badge percentage {badge_pct:.1f}% differs from measured {measured_pct:.2f}% by > 1.0 pp"
+          )
+          print(f"Coverage badge OK: badge={badge_pct:.1f}%, measured={measured_pct:.2f}%")
+          PY
+
+      - name: Run offline smoke checks
+        run: |
+          cc -O3 -std=c99 -shared -fPIC -o language/libfast_search.so language/fast_search.c -lm
+          python -B language/test_local.py
+          python -B scripts/smoke.py
+
+      - name: Check LICENSE, worklog crosslink, Markdown links, TOC anchors, and code fences
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path(".")
+          assert (root / "LICENSE").is_file(), "Missing LICENSE file"
+
+          def slugify(heading: str) -> str:
+              cleaned = re.sub(r"`([^`]*)`", r"\1", heading.strip())
+              cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
+              cleaned = re.sub(r"[^\w\s-]", "", cleaned.lower()).strip()
+              return cleaned.replace(" ", "-")
+
+          def anchors_for(md_path: Path) -> set[str]:
+              txt = md_path.read_text(encoding="utf-8")
+              stripped = re.sub(r"```.*?```", "", txt, flags=re.S)
+              slugs: set[str] = set()
+              counts: dict[str, int] = {}
+              for line in stripped.splitlines():
+                  m = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
+                  if m:
+                      base = slugify(m.group(2))
+                      n = counts.get(base, 0)
+                      counts[base] = n + 1
+                      slugs.add(base if n == 0 else f"{base}-{n}")
+              return slugs
+
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+          errors = []
+
+          readme_path = root / "README.md"
+          readme_lines = readme_path.read_text(encoding="utf-8").splitlines()
+          assert len(readme_lines) >= 3, "README.md has fewer than 3 lines"
+          assert readme_lines[0].startswith("# "), f"README.md line 1 must be top-level title, got: {readme_lines[0]!r}"
+          assert "https://github.com/mh0pe/vesuvius-worklog" in readme_lines[2], (
+              f"README.md line 3 must preserve worklog crosslink, got: {readme_lines[2]!r}"
+          )
+
+          for md in sorted(root.rglob("*.md")):
+              if ".git" in md.parts or ".pytest_cache" in md.parts:
+                  continue
+              txt = md.read_text(encoding="utf-8")
+              stripped = re.sub(r"```.*?```", "", txt, flags=re.S)
+              for m in link_re.finditer(stripped):
+                  target = m.group(1).strip().split()[0]
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  if target.startswith("#"):
+                      frag = target[1:]
+                      if frag not in anchors_for(md):
+                          errors.append(f"BROKEN ANCHOR {md}: {target}")
+                      continue
+                  path_part, sep, frag = target.partition("#")
+                  resolved = (md.parent / path_part).resolve() if path_part else md.resolve()
+                  if not resolved.exists():
+                      errors.append(f"BROKEN {md}: {target}")
+                  elif sep and resolved.suffix.lower() == ".md" and frag not in anchors_for(resolved):
+                      errors.append(f"BROKEN ANCHOR {md}: {target}")
+
+          in_fence = False
+          for idx, line in enumerate(readme_lines, 1):
+              if line.startswith("```"):
+                  if not in_fence and len(line.strip()) == 3:
+                      errors.append(f"UNTAGGED FENCE README.md:{idx}")
+                  in_fence = not in_fence
+          if in_fence:
+              errors.append("UNCLOSED FENCE in README.md")
+
+          assert not errors, "\n".join(errors)
+          print("Docs, links, TOC anchors, worklog crosslink, fences, and LICENSE OK.")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and run Docker smoke container
+        run: |
+          docker build -t vesuvius-hunt-skill:ci .
+          docker run --rm vesuvius-hunt-skill:ci
