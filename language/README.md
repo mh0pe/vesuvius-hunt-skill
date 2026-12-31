@@ -64,4 +64,11 @@ Each eligible row gets 200 papyrus shuffles and 40 simulated positive controls. 
 
 Treat shuffle fractions as exploratory comparisons. The controls estimate retrieval under assumptions about weight quality. Neither validates a reading. Count every trial and check any hypothesis independently against the images.
 
-This portable adaptation of the December 28 runner uses NumPy and SciPy, a fixed shuffle seed and anonymous offsets. Scores near ties may differ from the optimized runner. A full scan can be slow. Run the offline synthetic test with `python3 -B language/test_local.py`.
+This portable adaptation of the December 28 runner uses NumPy and SciPy, a fixed shuffle seed and anonymous offsets. To accelerate the inner loops with the optional C kernel ([`fast_search.c`](fast_search.c), AVX-512 with portable C99 fallback), compile:
+
+```sh
+cc -O3 -std=c99 -shared -fPIC -o language/libfast_search.so language/fast_search.c -lm
+```
+
+Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback for parity checks. Run the offline synthetic test with `python3 -B language/test_local.py`.
+

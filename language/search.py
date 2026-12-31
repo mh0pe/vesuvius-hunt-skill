@@ -23,6 +23,20 @@ def search(group, index, deep=0.05):
         t = W[where]
         best = -float('inf')
         m = 0.0
+        if R.FAST is not None:
+            import ctypes as ct
+            acc = ct.c_double(0.0)
+            for _, v in chunks(g, t):
+                vc = np.ascontiguousarray(v, dtype=np.float32)
+                q = float(R.FAST.top_and_sum(vc.ctypes.data, len(vc), ct.byref(acc)))
+                if q > best:
+                    best = q
+            m = acc.value
+            k = sum(
+                int(R.FAST.atleast(np.ascontiguousarray(v, dtype=np.float32).ctypes.data, len(v), ct.c_float(best - 0.5)))
+                for _, v in chunks(g, t)
+            ) if count else 0
+            return (best, k, float(np.log2(m / len(t) + 1e-30)))
         for _, v in chunks(g, t):
             best = max(best, float(v.max()))
             m += float(np.exp2(v, dtype='f8').sum())

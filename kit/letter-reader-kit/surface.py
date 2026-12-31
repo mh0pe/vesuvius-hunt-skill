@@ -3,7 +3,7 @@ items json: [{"key":"sample__surface", "v3w":png, "v5w":png (written side, V3 an
   python3 surface.py draw  <items> <out png> [columns 2] [zoom 1.7]   the mean of both readers as read, with map pixels at the rim: write your names down from this first
   python3 surface.py names <items> <out json>                        then the letter reader's answers for the boxes (counted in the picture as read, mirror already undone)
   python3 surface.py edges <items> [out csv]                         mm of stroke that touch the frame of the map, side by side, as read: where to widen
-The naming bar: 0.50 or more, twice the second, both ink readers lead with it, and the same at more than one depth. A name that passes is right in about two cases of three; it doesn't show that a mark is writing."""
+The naming bar: 0.50 or more, twice the second, both ink readers lead with it, and the same at more than one depth. A name that passes is right in about two cases of three; it doesn't show that a mark is writing. Sharp models also accept blank backs (PHerc. 841: 33/51 canonical, 15/51 Hecate vs 4/60 and 1/60 random noise), and box re-search can shift fold-3 top classes (4/4 fixed vs 3/4 changed)."""
 import sys,os,json,csv,numpy as np,cv2; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H]
 def load(it):
     a=[cv2.imread(it[k],0).astype('f4') for k in ('v3w','v5w')]; a[0]=a[0] if a[0].shape==a[1].shape else cv2.resize(a[0],a[1].shape[::-1]); a=[x[:,::-1].copy() if it.get('mirror') else x for x in a]; return a,(a[0]>0)&(a[1]>0)

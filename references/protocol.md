@@ -78,7 +78,8 @@ A **low AI letter proposal** needs all of the following.
 2. That letter leads separately on V3 and V5 and on at least three of five depths averaged across readers.
 3. Both readers visibly support the essential strokes. List missing and conflicting strokes. A visual disagreement leaves the reading open.
 4. Check the mirror and registered back. The same passing name on the back rejects the proposal. A symmetric sign cannot establish direction. Report Ι only as an upright.
-5. Verify layer, support and raw CT. Any missing test stays explicit. A program pass with one reader, fewer depths or only enhanced imagery is provisional.
+5. Verify layer, support and raw CT (see [mesh protocol](mesh.md)). Any missing test stays explicit. A program pass with one reader, fewer depths or only enhanced imagery (see [PhotoCraft display protocol](photocraft.md)) is provisional.
+6. **Known acceptance caveats:** on `PHerc. 841` blank-back controls, sharp models accepted `33/51 (65%)` under the canonical recipe and `15/51 (29%)` under Hecate (vs `4/60` and `1/60` on random noise). In fold-3 checks, the adapted reader kept `4/4` leading classes at fixed boxes while `3/4` changed on position re-search; rolled-papyrus CIs span zero. Report blank, back, mirror, and box-sensitivity checks alongside every lead.
 
 For raw CT use a fresh `out` for each distinct job to avoid reusing `raw.npz`. Provide `scan` as the approved manifest alias, `pos`, `mm_per_px`, `maps` with `{q}` and `{d}`, `front_name`, `back_name`, and `letters` as a list of `[label,x0,y0,x1,y1]` in stored pixels. The optional `mm` pair limits X only. Inspect all six cuts beside the comparison to 600 reference sites. A `LOOK` flag directs inspection. Reopen if a lump, crack or void follows a required stroke in ≥4 cuts. Missing CT chunks leave the check incomplete.
 
