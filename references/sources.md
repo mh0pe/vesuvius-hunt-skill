@@ -1,6 +1,6 @@
 # Sources and terms
 
-The protocol combines physical tracing checks, two ink detectors, an image classifier for single Greek letters and optional language comparisons. These tools share inputs. Agreement across stages can reflect a shared error. Preserve the exact model revision, known exposure and source licenses in each review.
+The protocol combines physical tracing checks, two ink detectors, an image classifier for single Greek letters and optional language comparisons. These tools share inputs. Agreement across stages can reflect a shared error. Preserve the exact model revision, known exposure and source licenses in each review. This repository's own source code is released under the MIT license ([`LICENSE`](../LICENSE)); external models, texts, and scans retain their own licenses listed below.
 
 ## Models
 

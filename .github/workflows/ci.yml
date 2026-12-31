@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: Build optional C99 fast_search kernel
+        run: cc -O3 -std=c99 -shared -fPIC -o language/libfast_search.so language/fast_search.c -lm
+
+      - name: Run unit tests and offline smoke checks
+        run: |
+          python -m pytest -q tests
+          python -B language/test_local.py
+          python -B scripts/smoke.py
+
+      - name: Check LICENSE, Markdown relative links, and README code fences
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path(".")
+          assert (root / "LICENSE").is_file(), "Missing LICENSE file"
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+          errors = []
+          for md in sorted(root.rglob("*.md")):
+              if ".git" in md.parts or ".pytest_cache" in md.parts:
+                  continue
+              txt = md.read_text(encoding="utf-8")
+              stripped = re.sub(r"```.*?```", "", txt, flags=re.S)
+              for m in link_re.finditer(stripped):
+                  target = m.group(1).strip().split()[0]
+                  if target.startswith(("http://", "https://", "mailto:", "#")):
+                      continue
+                  path_part = target.split("#", 1)[0]
+                  if path_part and not (md.parent / path_part).resolve().exists():
+                      errors.append(f"BROKEN {md}: {target}")
+          readme_lines = (root / "README.md").read_text(encoding="utf-8").splitlines()
+          in_fence = False
+          for idx, line in enumerate(readme_lines, 1):
+              if line.startswith("```"):
+                  if not in_fence and len(line.strip()) == 3:
+                      errors.append(f"UNTAGGED FENCE README.md:{idx}")
+                  in_fence = not in_fence
+          if in_fence:
+              errors.append("UNCLOSED FENCE in README.md")
+          assert not errors, "\n".join(errors)
+          print("Docs, links, fences, and LICENSE OK.")
+          PY
