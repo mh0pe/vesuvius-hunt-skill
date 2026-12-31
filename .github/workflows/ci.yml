@@ -41,6 +41,7 @@ jobs:
             --cov-report=json:/tmp/cov.json \
             --cov-fail-under=95 \
             tests
+          python -m pytest --cov=scripts.geometry_triage --cov-fail-under=95 tests/test_geometry_triage.py
 
       - name: Verify coverage SVG badge
         run: |
