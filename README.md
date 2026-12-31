@@ -3,6 +3,7 @@
 *Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
 
 [![CI](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
+[![Coverage](assets/coverage.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
 
@@ -13,6 +14,7 @@ Vesuvius Hunt is an [agent skill](SKILL.md) and standalone CLI toolkit for testi
 - [New B2 Checkpoint & Protocol Modules](#new-b2-checkpoint--protocol-modules)
 - [Prerequisites](#prerequisites)
 - [Quick Start (Offline Synthetic Data)](#quick-start-offline-synthetic-data)
+- [Docker](#docker)
 - [Image & Adapter Workflow](#image--adapter-workflow)
 - [Review Your Own Maps](#review-your-own-maps)
 - [Data & Reproducibility](#data--reproducibility)
@@ -73,6 +75,21 @@ python -m pytest -q tests
 
 Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and all tests passing from `pytest`. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
 
+## Docker
+
+Build and run the self-contained container image ([`Dockerfile`](Dockerfile)) to execute the C99 passage-search build and offline synthetic smoke suite without host Python setup:
+
+```bash
+docker build -t vesuvius-hunt-skill:ci .
+docker run --rm vesuvius-hunt-skill:ci
+```
+
+To run the full unit test suite (or `NUMBA_DISABLE_JIT=1` coverage check) inside the container:
+
+```bash
+docker run --rm vesuvius-hunt-skill:ci python3 -m pytest -q tests
+```
+
 ## Image & Adapter Workflow
 
 For a complete offline image scoring example using fold 3 of the pinned B2 model, download the fold once and write a generated 20-map synthetic job outside the checkout:
@@ -126,10 +143,10 @@ The repository excludes manuscript images, proposed readings, weights, compiled 
 
 ## Contributing & Support
 
-Open bugs, questions, or pull requests on [GitHub Issues](https://github.com/mh0pe/vesuvius-hunt-skill/issues). Before submitting a PR:
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developer setup, `NUMBA_DISABLE_JIT=1` coverage checks, and container verification. Open bugs, questions, or pull requests on [GitHub Issues](https://github.com/mh0pe/vesuvius-hunt-skill/issues). Before submitting a PR:
 
 1. Run `python -B scripts/smoke.py`, `python -B language/test_local.py`, and `python -m pytest -q tests`.
-2. Verify relative Markdown links resolve on disk.
+2. Verify relative Markdown links and Table of Contents anchors resolve on disk.
 3. **Data hygiene:** Never include unpublished readings, sealed or embargoed scroll coordinates (`PHerc. Paris 4`, `PHerc. 1447`), model weights, or raw `CC BY-NC 4.0` manuscript imagery in issues or PRs. Use synthetic fixtures only.
 
 ## License & Attribution

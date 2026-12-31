@@ -1,0 +1,10 @@
+[run]
+source = scripts,language,kit
+omit =
+    tests/*
+    language/test_local.py
+concurrency = thread
+
+[report]
+show_missing = true
+skip_covered = false
