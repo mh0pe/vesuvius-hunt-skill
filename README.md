@@ -1,5 +1,7 @@
 # Vesuvius Hunt
 
+*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
+
 An [agent skill](SKILL.md) for reviewing proposed Greek writing in Herculaneum papyri. It compares ink maps across readers and depths, tests mirrored and opposite-face controls, and searches a local Greek corpus for plausible words. Each result is a hypothesis to check against the surface and the underlying scan.
 
 ## New B2 checkpoint
