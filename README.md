@@ -4,9 +4,16 @@ An [agent skill](SKILL.md) for reviewing proposed Greek writing in Herculaneum p
 
 ## New B2 checkpoint
 
-The [B2 paired adapter checkpoint](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired) builds on the frozen [original B2](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader). On 1,440 photograph crops with simulated damage, the paired model classified **1,022** correctly, the matched single-view model **1,014** and the original reader **730**. The eight-crop difference between adapters falls within the uncertainty of this test. The benchmark does not measure word recovery on unread scrolls.
+The [B2 paired adapter checkpoint](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired) builds on the frozen [original B2](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader). On 1,440 photograph crops with simulated damage, the paired model classified **1,022** correctly, the matched single-view model **1,014** and the original reader **730**. The eight-crop difference between adapters falls within the uncertainty of this test. Confidence intervals on rolled-papyrus comparisons span zero, and the benchmark does not measure word recovery on unread scrolls.
 
-The skill uses original B2 by default to preserve the reference scores. To try the new checkpoint, follow the [adapter comparison](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired#running-the-comparison) with its matching base weights. Adapters cover folds 0 and 3. Evaluate them separately with the same controls and record which checkpoint you used.
+The skill uses original B2 by default to preserve the reference scores. To try the new checkpoint, use [`scripts/b2_adapters.py`](scripts/b2_adapters.py) (pinned to base manifest `dee02962...` and paired manifest `763b1898...`) or follow the [adapter comparison](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired#running-the-comparison) with its matching base weights. Adapters cover folds 0 and 3. Evaluate them separately with the same controls and record which checkpoint you used.
+
+Additional protocol modules in this release:
+- **[PhotoCraft display protocol](references/photocraft.md)** (`kit/photocraft/`): exact PhotoCraft `0.24.6` LUTs (`SCURVE_LUT`, `LEVELS_64_192_LUT`), `0` support-sentinel preservation, CLI SHA-256 verification, and paired front/back plates with CSV receipts.
+- **[Mesh, seam, and ownership protocol](references/mesh.md)** (`kit/mesh/`): `tifxyz` auditing, `pos.npz` conversion, ASCII PLY topology check, tile-seam detection, `PlacementGuard` cross-gap/ownership enforcement, TIFF/PSD `8BIMLayr` tag `37724` visibility check, grid projection, and `64³` CT chunk-overlap check.
+- **Optional native passage search** (`language/fast_search.c`): AVX-512 kernel with portable C99 fallback, auto-loaded by `language/rowsearch.py` and `language/search.py` when compiled.
+
+**Key caveats (30–31 December):** In a fold-3 check, the adapted reader kept 4/4 leading classes at fixed boxes, but **3/4 changed when re-searching position**. On `PHerc. 841` blank-back controls, sharp models accepted **33/51 (65%)** under the canonical recipe and **15/51 (29%)** under Hecate (vs `4/60` and `1/60` on random noise). Always keep blank, back, and mirrored controls visible.
 
 ## Start with synthetic data
 
