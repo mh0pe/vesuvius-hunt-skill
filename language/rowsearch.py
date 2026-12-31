@@ -20,7 +20,11 @@ def _load_fast():
         return None
     so = Path(__file__).resolve().with_name("libfast_search.so")
     if not so.is_file():
-        return None
+        try:
+            from vesuvius_core import fast_search as _vfs  # type: ignore
+            return _vfs.load_lib()
+        except ImportError:
+            return None
     lib = ct.CDLL(str(so))
     ptr = ct.c_void_p
     lib.rowsum.argtypes = [ptr, ptr, ptr, ct.c_int, ct.c_int, ptr, ct.c_long, ct.c_long, ct.c_long, ptr]
