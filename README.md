@@ -2,6 +2,8 @@
 
 *Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
 
+*Companion research preprints: [Paper 02 (cross-resolution controls)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/02-negative-controls-cross-resolution-ink.md) · [Paper 04 (simulated vs photo transfer)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/04-simulated-stroke-and-photo-supervision-transfer.md) · [Paper 06 (written face from CT)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/06-identifying-written-face-from-ct-fibres-and-gaps.md) · [Paper 19 (34-scan surface census)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/19-papyrus-surface-area-census-34-scans.md).*
+
 [![CI](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![Coverage](assets/coverage.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
