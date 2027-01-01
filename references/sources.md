@@ -9,6 +9,10 @@ The protocol combines physical tracing checks, two ink detectors, an image class
 - [Reader V3](https://huggingface.co/domenicor046/reader-v3) by Domenico Russo uses MIT. His [Reader V5](https://huggingface.co/domenicor046/reader-v5) weights use CC BY-NC 4.0. Follow the author's warning about training for the 3D Ink Detection prize. The skill takes prepared maps from these readers.
 - Display LUTs in [`kit/photocraft/photocraft.py`](../kit/photocraft/photocraft.py) reproduce PhotoCraft CLI `0.24.6` (SHA-256 `52b56b9ada552586711301e921ba45e5190b186b1c1097b86a9c98bb8e221755`).
 
+## Ideas from other kits
+
+The [run guards](run-guards.md) take up ideas from the [Villa Agent Toolkit](https://github.com/rk23/villa-agent-toolkit) by rk23, posted on 29 December 2026: a check before expensive runs, an audit with null controls, a blind panel and a table of losses by stage. The toolkit showed no license on 1 January 2027, so no text or code was taken from it. The tools here were written anew for letters on ink maps.
+
 ## Texts and scans
 
 The language workflow builds word counts, a character model and an optional passage index from local inputs. Synthetic data test the mechanics only. A different corpus or set of widths changes the scoring. Preserve the edition credits and check the license of each text before use or redistribution. Potential sources include [DCLP and LDAB](https://papyri.info/), [Perseus](https://github.com/PerseusDL/canonical-greekLit) and [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek). Derived files can retain source material or carry share-alike obligations.

@@ -1,6 +1,6 @@
 ---
 name: vesuvius-hunt
-description: Use for the Herculaneum papyrus hunt protocol, reviewing authorized Vesuvius ink maps, checking proposed Greek letters, comparing front, mirror and back controls, fitting words, or testing rows and phrases against Greek corpora. Includes B2 fold selection, geometry checks, synthetic examples and evidence reporting.
+description: Use for the Herculaneum papyrus hunt protocol, reviewing authorized Vesuvius ink maps, checking proposed Greek letters, comparing front, mirror and back controls, fitting words, or testing rows and phrases against Greek corpora. Includes B2 fold selection, geometry checks, synthetic examples and evidence reporting, plus checks before and after large or rented runs, noise counts, blind review packs and lost-letter tables.
 ---
 
 # Vesuvius hunt
@@ -13,6 +13,7 @@ Run commands from the skill root in the configured Python environment. Use a sep
 - **Review a sheet or megasheet.** Read [scope and review](references/review.md), the [mesh, seam, and ownership protocol](references/mesh.md), and the [geometry and turn-triage protocol](references/geometry-triage.md) first, including `PlacementGuard`, `8BIMLayr` visibility, [`scripts/geometry_triage.py`](scripts/geometry_triage.py) screening (`unwrap`, `coherence`, `turn-audit`, `mesh-qa`), joins, and missing support. Use the [PhotoCraft display protocol](references/photocraft.md) for matched inspection plates only. Then use [the measurement protocol](references/protocol.md). Keep geometry and measured support attached to every observation.
 - **Score specific marks.** Use the preflight and letter steps below after verifying the authorized footprint. Keep a full set of controls. Keep [`scripts/b2_adapters.py`](scripts/b2_adapters.py) outside the primary rule, and check fixed-box vs re-searched positions (in fold-3 checks, 4/4 held at fixed boxes while 3/4 changed on re-search).
 - **Fit a word, test letter order or look for a parallel.** Start with the frozen rows, record every trial and follow [language checks](language/README.md) (optionally accelerated with `language/fast_search.c`). A passage match cannot establish a stroke.
+- **Start a big run, rent a machine or judge what a pass is worth.** Follow [run guards and noise checks](references/run-guards.md). They check maps, cover and cost before the start, prove at the end that nothing is left running, count how often noise passes, test readings with a blind reader and find the step that lost a known letter.
 
 ## Start with the evidence
 
@@ -33,6 +34,8 @@ python kit/letters/letter_rule.py "$WORK/job.json" "$WORK/scores.json" --scroll 
 ```
 
 Stop on a failed check. The preflight detects file and fold errors. It cannot establish that a surface stays on a layer or that the operator has clearance. For incomplete input, add `--provisional` to both the preflight and scoring commands. Mark those results provisional in every output, including a numerical pass.
+
+Before a run over many places or on a rented machine, pass `python scripts/check_run.py before "$WORK/run.json"` as well. For every batch, score the mirror, back and shifted controls that `scripts/null_audit.py make` writes, and report how many of them pass beside your own count.
 
 | Scroll | FOLD | B2 seed pair |
 |---|---:|---|

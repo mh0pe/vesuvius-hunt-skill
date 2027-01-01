@@ -49,6 +49,8 @@ def main():
         if not (work/"scores/plan.json").exists():
             raise RuntimeError("Language run produced no plan")
         print("Verified synthetic language assets, word fitting, order test and synthetic passage search.")
+        run("scripts/guards_demo.py", work/"guards")
+        print("Verified run guards, null audit, blind pack and lost-letter table on a made-up sheet.")
         if not args.images:
             return
         from PIL import Image

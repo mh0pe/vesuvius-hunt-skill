@@ -48,7 +48,7 @@ Use the local letter grid, spacing, margins and column order to choose the next 
 
 Keep open gaps unlettered. If a separately authorized repaired tracing arrives, mask the repaired area and repeat the test. Report any dependence on the fill. For replication, register by physical scan positions, measure separation across the patch and verify a genuinely different tracing start or slant. Freeze boxes, transforms, controls and pass criteria before seeing the second result. Reapply the full rule. Two renders on the same surface count once. A failed replication returns a letter to a lead. **Medium** requires the same letter on a distinct tracing, surrounding rows and coordinator review.
 
-After the other gates pass, use a fresh authorized AI reviewer for an independent visual check. Provide only neutral, shuffled views and the question. Use matched context, dark strokes on light, a 5 mm scale bar and as many control views as candidates, including backs and reflections. Keep the answer key and proposed readings separate.
+After the other gates pass, use a fresh authorized AI reviewer for an independent visual check. Provide only neutral, shuffled views and the question. Use matched context, dark strokes on light, a 5 mm scale bar and as many control views as candidates, including backs and reflections. Keep the answer key and proposed readings separate. The [blind pack](run-guards.md#a-blind-reader) makes such views and scores the answers.
 
 > For each view independently, describe the strokes and their positions. List possible Greek capitals with shares out of 100 including a no-letter option. Which direction reads better, direct or mirrored? Record uncertainty. Avoid guessing words.
 

@@ -1,0 +1,13 @@
+{
+  "jobs": ["job.json", "null/mirror.json", "null/back.json", "null/shifted.json"],
+  "sums": "maps.sha256",
+  "least_cover": 0.9,
+  "pilot": {"places": 8, "minutes": 4},
+  "start_minutes": 10,
+  "machines": 1,
+  "dollars_per_hour": 0.6,
+  "limit": {"hours": 1, "dollars": 1},
+  "rented": ["demo-machine", "demo-disk"],
+  "results": "results.sha256",
+  "spent": {"hours": 0.4, "dollars": 0.24}
+}

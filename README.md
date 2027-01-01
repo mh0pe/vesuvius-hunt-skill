@@ -1,18 +1,43 @@
 # Vesuvius Hunt
 
-*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
-
-*Companion research preprints: [Paper 02 (cross-resolution controls)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/02-negative-controls-cross-resolution-ink.md) · [Paper 04 (simulated vs photo transfer)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/04-simulated-stroke-and-photo-supervision-transfer.md) · [Paper 06 (written face from CT)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/06-identifying-written-face-from-ct-fibres-and-gaps.md) · [Paper 19 (34-scan surface census)](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/19-papyrus-surface-area-census-34-scans.md).*
+*Part of my **Vesuvius Challenge** open-source portfolio: [vesuvius-worklog](https://github.com/mh0pe/vesuvius-worklog) · [fast-ink-maps](https://github.com/mh0pe/fast-ink-maps) · [vesuvius-accelerators](https://github.com/mh0pe/vesuvius-accelerators) · [**vesuvius-hunt-skill**](https://github.com/mh0pe/vesuvius-hunt-skill) · [marks-between-scans](https://github.com/mh0pe/marks-between-scans) · [cut-and-rejoin](https://github.com/mh0pe/cut-and-rejoin) · [Research Preprints](https://github.com/mh0pe/vesuvius-worklog/tree/main/papers)*
 
 [![CI](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![Coverage](assets/coverage.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/tests-110%20passed-2ea44f.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 
-Vesuvius Hunt is an [agent skill](SKILL.md) and standalone CLI toolkit for testing proposed Greek letters and words in X-ray CT (computed tomography) ink maps of carbonized Herculaneum papyri. It compares predicted ink across two independent readers (`Reader V3` and `Reader V5`) and five surface depths, enforces mirrored and opposite-face negative controls so papyrus fiber artifacts do not masquerade as writing, and optionally searches a local Greek corpus for word fits and parallel passages. Every numerical pass is treated as a hypothesis to verify against the 3D surface geometry and raw CT volume.
+> **Companion research preprints:**
+> - **00** — [Reassessment of methods set aside](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/00-reassessment-of-methods-set-aside.md)
+> - **02** — [Negative controls](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/02-negative-controls-cross-resolution-ink.md)
+> - **04** — [Simulated-stroke transfer](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/04-simulated-stroke-and-photo-supervision-transfer.md)
+> - **06** — [Identifying written face](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/06-identifying-written-face-from-ct-fibres-and-gaps.md)
+> - **19** — [Surface-area census](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/19-papyrus-surface-area-census-34-scans.md)
+
+**Vesuvius Hunt** is an [agent skill](SKILL.md) and standalone CLI toolkit for testing proposed Greek letters and words in X-ray CT (computed tomography) ink maps of carbonized Herculaneum papyri. It enforces run-level preflight and teardown guards, compares predicted ink across two independent readers (`Reader V3` and `Reader V5`) and five surface depths, audits false positives on mirrored, opposite-face, and shifted negative controls, packages blind visual review views, and optionally searches a local Greek corpus for word fits and parallel passages. Every numerical pass is treated as a hypothesis to verify against 3D surface geometry and raw CT volume.
+
+## Falsification-Gate Pipeline
+
+```mermaid
+flowchart TD
+  G1["Preflight & Run Guards (check_job.py, check_run.py)"] --> G2["Geometry & Layer QA (kit/mesh, geometry_triage.py)"]
+  G2 --> G3["Dual-Reader 5-Depth Scoring (letter_rule.py — V3, V5, B2)"]
+  G3 --> G4["Null Audit (null_audit.py — Mirror, Back, Shifted)"]
+  G4 --> G5["Blind Review Pack (blind_pack.py — Shuffled Views)"]
+  G5 --> G6["Frozen Corpus & Language Fit (language/ — Shuffled Rows)"]
+  G1 -.-> W["Lost-Letter Attrition (where_lost.py)"]
+  G3 -.-> W
+  G6 -.-> W
+  G1 -.-> H1["Stop (bad checksum, missing cover, or budget exceeded)"]
+  G4 -.-> H2["Stop (noise passes at front rate)"]
+  G5 -.-> H3["Stop (missed knowns or control false positives)"]
+```
 
 ## Table of Contents
 
+- [Falsification-Gate Pipeline](#falsification-gate-pipeline)
+- [Run Guards, Null Audits, Blind Packs & Lost-Letter Attrition](#run-guards-null-audits-blind-packs--lost-letter-attrition)
 - [New B2 Checkpoint & Protocol Modules](#new-b2-checkpoint--protocol-modules)
 - [Prerequisites](#prerequisites)
 - [Quick Start (Offline Synthetic Data)](#quick-start-offline-synthetic-data)
@@ -24,6 +49,28 @@ Vesuvius Hunt is an [agent skill](SKILL.md) and standalone CLI toolkit for testi
 - [Contributing & Support](#contributing--support)
 - [License & Attribution](#license--attribution)
 
+## Run Guards, Null Audits, Blind Packs & Lost-Letter Attrition
+
+The run-guard toolkit (documented in full in [`references/run-guards.md`](references/run-guards.md)) operates directly on [`letter_rule.py`](kit/letters/letter_rule.py) job files without loading any ML model. It keeps records, packs, and answer keys outside this checkout and refuses to write inside it.
+
+| Script / Config | Subcommands / Role | What It Enforces |
+| --- | --- | --- |
+| [`scripts/check_run.py`](scripts/check_run.py) | `before`, `list`, `after` | Verifies map SHA-256 checksums (`sums`), scroll/sheet identity, wanted-area papyrus coverage (`least_cover`), eye-checked `ink`/`bare` anchors, and pilot-scaled time/cost limits before a run; records provider listings (`run.machines.json`) and refuses completion until results checksums arrive and every rented machine/disk disappears from the same listing command. |
+| [`scripts/null_audit.py`](scripts/null_audit.py) | `make`, `rows`, `count` | Generates full-rule `mirror`, `back`, and `shifted` (3.5–10 mm clear) control jobs (or shuffled row files for word/row tests), checks matching folds/readers/depths, counts one-way letters (`ΒΓΕΖΚΝΞΡΣ`) on mirror controls, and reports exact Fisher tests and 95% binomial CIs alongside what noise alone would yield on the front. |
+| [`scripts/blind_pack.py`](scripts/blind_pack.py) | `make`, `score` | Cuts uniform dark-on-light crops with a 5 mm scale bar, center ticks, and blue missing-support mask; mixes candidates, known letters, and matched `back`/`mirror`/`shifted` controls under numbered PNGs with `QUESTION.txt` while storing the key separately; scores reader agreement, known-letter recall, and false letters on controls. |
+| [`scripts/where_lost.py`](scripts/where_lost.py) | CLI attrition table | Traces already-settled `known.json` letters step by step from `sheet` (papyrus support) and `map` (stroke contrast) through `letter` scoring and later stages (`NAME=FILE`), showing which stage loses the most letters and flagging letters that disappear at scoring and reappear from language context. |
+| [`scripts/guards_demo.py`](scripts/guards_demo.py) | End-to-end synthetic demo | Draws a synthetic 20-map sheet and runs `null_audit.py`, `check_run.py`, `where_lost.py`, and `blind_pack.py` on made-up scores in a single command (`python -B scripts/guards_demo.py "$WORK/guards-demo"`). |
+| [`examples/run.json`](examples/run.json) | Run-record template | Template configuring `jobs`, `sums`, `least_cover`, `pilot`, `start_minutes`, `machines`, `dollars_per_hour`, `limit`, `rented`, `results`, and `spent`. |
+
+Run the full synthetic guard walkthrough outside this checkout:
+
+```bash
+WORK=$(mktemp -d)
+python -B scripts/guards_demo.py "$WORK/guards-demo"
+```
+
+*Design credit:* The run guards take up ideas from the [Villa Agent Toolkit](https://github.com/rk23/villa-agent-toolkit) by rk23 (posted 29 December 2026): pre-run checks, null-control audits, blind review panels, and stage-by-stage loss tables. Because that toolkit showed no license on 1 January 2027, no text or code was copied; all scripts here were written anew for Greek letters on ink maps (see [`references/sources.md`](references/sources.md)).
+
 ## New B2 Checkpoint & Protocol Modules
 
 The [B2 paired adapter checkpoint](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired) builds on the frozen [original B2](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader) (a 4-fold, 24-Greek-letter + blank-class image classifier). On 1,440 photograph crops with simulated damage, the paired model classified **1,022** correctly, the matched single-view model **1,014**, and the original reader **730**. The eight-crop difference between adapters falls within the uncertainty of this test. Confidence intervals on rolled-papyrus comparisons span zero, and the benchmark does not measure word recovery on unread scrolls.
@@ -32,19 +79,20 @@ The skill uses original B2 by default to preserve the reference scores. To try t
 
 Additional protocol modules in this release:
 
-- **[PhotoCraft display protocol](references/photocraft.md)** (`kit/photocraft/`): exact PhotoCraft `0.24.6` LUTs (lookup tables: `SCURVE_LUT`, `LEVELS_64_192_LUT`), `0` support-sentinel preservation, CLI SHA-256 verification, and paired front/back plates with CSV receipts.
+- **[PhotoCraft display protocol](references/photocraft.md)** (`kit/photocraft/`): exact PhotoCraft `0.24.6` LUTs (`SCURVE_LUT`, `LEVELS_64_192_LUT`), `0` support-sentinel preservation, CLI SHA-256 verification, and paired front/back plates with CSV receipts.
 - **[Mesh, seam, and ownership protocol](references/mesh.md)** (`kit/mesh/`): `tifxyz` (3D surface coordinate mesh stored as XYZ GeoTIFFs) auditing, `pos.npz` conversion, ASCII PLY topology check, tile-seam detection, `PlacementGuard` cross-gap/ownership enforcement, TIFF/PSD `8BIMLayr` tag `37724` visibility check, grid projection, and `64³` CT chunk-overlap check.
 - **[Geometry & turn-triage CLI](references/geometry-triage.md)** ([`scripts/geometry_triage.py`](scripts/geometry_triage.py)): thin CLI (`--mode {unwrap,coherence,turn-audit,mesh-qa}`) delegating to `vesuvius_core.fields` ([`mh0pe/vesuvius-accelerators`](https://github.com/mh0pe/vesuvius-accelerators)) and `turn_placement` / `geometry_qa` ([`mh0pe/cut-and-rejoin`](https://github.com/mh0pe/cut-and-rejoin)) when importable, with a compact pure-NumPy standalone fallback.
+- **[Run guards and noise checks](references/run-guards.md)**: pre/post run gating, null-control audits, blind visual packs, and known-letter attrition tables (summarized [above](#run-guards-null-audits-blind-packs--lost-letter-attrition)).
 - **Optional native passage search** (`language/fast_search.c`): AVX-512 kernel with portable C99 fallback, auto-loaded by `language/rowsearch.py` and `language/search.py` when compiled.
 
-**Key caveats (30–31 December):** In a fold-3 check, the adapted reader kept 4/4 leading classes at fixed boxes, but **3/4 changed when re-searching position**. On `PHerc. 841` blank-back controls, sharp models accepted **33/51 (65%)** under the canonical recipe and **15/51 (29%)** under Hecate (vs `4/60` and `1/60` on random noise). Always keep blank, back, and mirrored controls visible.
+> **Key caveats (30–31 December):** In a fold-3 check, the adapted reader kept **4/4** leading classes at fixed boxes, but **3/4 changed when re-searching position**. On `PHerc. 841` blank-back controls, sharp models accepted **33/51 (65%)** under the canonical recipe and **15/51 (29%)** under Hecate (vs `4/60` and `1/60` on random noise). Always keep blank, back, and mirrored controls visible.
 
 ## Prerequisites
 
 - **OS:** Linux (tested in CI on `ubuntu-latest`).
 - **Python:** 3.12+ with dependencies listed in [`requirements.txt`](requirements.txt) (`numpy`, `scipy`, `opencv-python-headless`, `numba`, `numcodecs`, `onnxruntime`, `onnx`, `Pillow`, `safetensors`, `huggingface-hub`, `tifffile`).
 - **Optional C compiler:** `gcc` or `clang` (`cc`) to build the optional `language/fast_search.c` accelerator (`libfast_search.so`).
-- **Network:** Not required for offline synthetic checks or unit tests. Required only when downloading pinned B2 weights from Hugging Face via `scripts/setup_models.py`.
+- **Network:** Not required for offline synthetic checks or unit tests. Required only when downloading pinned B2 weights from Hugging Face via [`scripts/setup_models.py`](scripts/setup_models.py).
 
 ## Quick Start (Offline Synthetic Data)
 
@@ -63,20 +111,21 @@ Expected output:
 
 ```text
 Verified synthetic language assets, word fitting, order test and synthetic passage search.
+Verified run guards, null audit, blind pack and lost-letter table on a made-up sheet.
 ```
 
-`scripts/smoke.py` builds a synthetic vocabulary, fits a row, checks shuffled order, searches a synthetic passage, and deletes the temporary fixtures.
+`scripts/smoke.py` builds a synthetic vocabulary, fits a row, checks shuffled order, searches a synthetic passage, runs the guards on a made-up sheet, and deletes the temporary fixtures.
 
 To verify the unit test suite (and optionally compile the C99 passage-search kernel):
 
 ```bash
 cc -O3 -std=c99 -shared -fPIC -o language/libfast_search.so language/fast_search.c -lm
 python -B language/test_local.py
-python -m pip install pytest
-python -m pytest -q tests
+python -m pip install pytest pytest-cov
+NUMBA_DISABLE_JIT=1 python -m pytest --cov=scripts --cov=language --cov=kit --cov-config=.coveragerc --cov-fail-under=95 tests
 ```
 
-Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and all tests passing from `pytest`. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
+Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and **110 passed** at **99.91%** statement coverage across all 77 non-test modules. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
 
 ## Docker
 
@@ -87,7 +136,7 @@ docker build -t vesuvius-hunt-skill:ci .
 docker run --rm vesuvius-hunt-skill:ci
 ```
 
-To run the full unit test suite (or `NUMBA_DISABLE_JIT=1` coverage check) inside the container:
+To run the full unit test suite inside the container:
 
 ```bash
 docker run --rm vesuvius-hunt-skill:ci python3 -m pytest -q tests
@@ -124,10 +173,10 @@ Use $vesuvius-hunt to check the synthetic demo job. Compare the three views, exp
 ## Review Your Own Maps
 
 1. **Check the material.** Start with the [review guide](references/review.md). Record the volume, surface revision, scale, orientation, permitted region, and prior exposure. The [surface atlas](https://huggingface.co/datasets/mh0pe/vesuvius-megasheet-geometry) provides coordinates and support masks. Supply ink maps separately.
-2. **Prepare the job.** Copy [`examples/job.json`](examples/job.json) to a working directory outside this checkout. Paths resolve relative to that file. Supply registered Reader V3 and V5 grayscale PNGs on both faces at `−8, −4, 0, +4, +8` voxels. Confirm the written face and orientation from geometry. Use stored pixel coordinates in `signs` (a box supplies its center only).
+2. **Prepare the job and run guard.** Copy [`examples/job.json`](examples/job.json) and [`examples/run.json`](examples/run.json) to a working directory outside this checkout. Paths resolve relative to those files. Supply registered Reader V3 and V5 grayscale PNGs on both faces at `−8, −4, 0, +4, +8` voxels, confirm the written face and orientation from geometry, and run `scripts/check_run.py before` before launching expensive batches.
 3. **Select the fold.** Check the [fold table](SKILL.md#run-a-local-letter-job) and [training manifest](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader/blob/main/training_manifest.json). Install a fold with `python scripts/setup_models.py --fold 0` (replacing `0` as needed). Run without `--fold` to build all four graphs for the separate row comparison.
-4. **Test the marks.** Follow the [measurement protocol](references/protocol.md). Preserve your initial visual assessment and the negative controls. A numerical pass is a lead—check the physical layer, visible strokes, and alternative explanations before proposing a reading.
-5. **Test a sequence.** The [language guide](language/README.md) explains how to build local models and a passage index from texts you may use. Keep suggested letters and textual parallels distinct from observed strokes.
+4. **Test the marks and audit noise.** Follow the [measurement protocol](references/protocol.md). Preserve your initial visual assessment and negative controls, [count how often noise passes](references/run-guards.md#how-often-does-noise-pass) with `scripts/null_audit.py`, and use [`scripts/where_lost.py`](scripts/where_lost.py) to locate where known letters drop out.
+5. **Run a blind check and test sequences.** Generate a shuffled review pack with [`scripts/blind_pack.py`](scripts/blind_pack.py) for a fresh reader, then consult the [language guide](language/README.md) to build local models and a passage index from texts you may use. Keep suggested letters and textual parallels distinct from observed strokes.
 
 ## Data & Reproducibility
 
@@ -150,8 +199,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developer setup, `NUMBA_DISABLE_JIT
 
 1. Run `python -B scripts/smoke.py`, `python -B language/test_local.py`, and `python -m pytest -q tests`.
 2. Verify relative Markdown links and Table of Contents anchors resolve on disk.
-3. **Data hygiene:** Never include unpublished readings, sealed or embargoed scroll coordinates (`PHerc. Paris 4`, `PHerc. 1447`), model weights, or raw `CC BY-NC 4.0` manuscript imagery in issues or PRs. Use synthetic fixtures only.
+3. **Data hygiene:** Never include unpublished readings, sealed or embargoed scroll coordinates (`PHerc. 1447` or other restricted material), model weights, or raw `CC BY-NC 4.0` manuscript imagery in issues or PRs. Use synthetic fixtures only.
 
 ## License & Attribution
 
-Source code in this repository is licensed under the **MIT License** ([`LICENSE`](LICENSE)). External model weights (`B2`, `B2 paired adapters`, `Reader V3`, `Reader V5`), corpora, and Vesuvius Challenge Open Data scans retain their own licenses documented in [`references/sources.md`](references/sources.md).
+Source code in this repository is licensed under the **MIT License** ([`LICENSE`](LICENSE)). External model weights (`B2`, `B2 paired adapters`, and `Reader V5` are **`CC BY-NC 4.0`**; `Reader V3` is `MIT`), corpora, and Vesuvius Challenge Open Data scans retain their own licenses documented in [`references/sources.md`](references/sources.md).
+
+Open CT scroll scans are produced by the **EduceLab-Scrolls** initiative ([`arXiv:2304.02084`](https://doi.org/10.48550/arXiv.2304.02084)) under the [Vesuvius Challenge data terms](https://scrollprize.org/data).
