@@ -81,6 +81,7 @@ def scores(job, said):
             "written": {"letter": letter, "share": share},
             "status": "numerical_pass" if share >= 0.5 else "open",
             "passes": share >= 0.5,
+            "holds_on_average": share >= 0.6,
             "provisional": False,
             **common,
         }

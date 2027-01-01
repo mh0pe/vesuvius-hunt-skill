@@ -6,7 +6,7 @@
 [![Coverage](assets/coverage.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-110%20passed-2ea44f.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-125%20passed-2ea44f.svg)](https://github.com/mh0pe/vesuvius-hunt-skill/actions/workflows/ci.yml)
 
 > **Companion research preprints:**
 > - **00** — [Reassessment of methods set aside](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/00-reassessment-of-methods-set-aside.md)
@@ -22,9 +22,9 @@
 ```mermaid
 flowchart TD
   G1["Preflight & Run Guards (check_job.py, check_run.py)"] --> G2["Geometry & Layer QA (kit/mesh, geometry_triage.py)"]
-  G2 --> G3["Dual-Reader 5-Depth Scoring (letter_rule.py — V3, V5, B2)"]
+  G2 --> G3["Dual-Reader 5-Depth Scoring (letter_rule.py — V3, V5, B2, Best & Average)"]
   G3 --> G4["Null Audit (null_audit.py — Mirror, Back, Shifted)"]
-  G4 --> G5["Blind Review Pack (blind_pack.py — Shuffled Views)"]
+  G4 --> G5["Blind Review (blind_pack.py — Shuffled Views, readings.py — Two Readers & a Third)"]
   G5 --> G6["Frozen Corpus & Language Fit (language/ — Shuffled Rows)"]
   G1 -.-> W["Lost-Letter Attrition (where_lost.py)"]
   G3 -.-> W
@@ -56,8 +56,9 @@ The run-guard toolkit (documented in full in [`references/run-guards.md`](refere
 | Script / Config | Subcommands / Role | What It Enforces |
 | --- | --- | --- |
 | [`scripts/check_run.py`](scripts/check_run.py) | `before`, `list`, `after` | Verifies map SHA-256 checksums (`sums`), scroll/sheet identity, wanted-area papyrus coverage (`least_cover`), eye-checked `ink`/`bare` anchors, and pilot-scaled time/cost limits before a run; records provider listings (`run.machines.json`) and refuses completion until results checksums arrive and every rented machine/disk disappears from the same listing command. |
-| [`scripts/null_audit.py`](scripts/null_audit.py) | `make`, `rows`, `count` | Generates full-rule `mirror`, `back`, and `shifted` (3.5–10 mm clear) control jobs (or shuffled row files for word/row tests), checks matching folds/readers/depths, counts one-way letters (`ΒΓΕΖΚΝΞΡΣ`) on mirror controls, and reports exact Fisher tests and 95% binomial CIs alongside what noise alone would yield on the front. |
+| [`scripts/null_audit.py`](scripts/null_audit.py) | `make`, `rows`, `count` | Generates full-rule `mirror`, `back`, and `shifted` (3.5–10 mm clear) control jobs (or shuffled row files for word/row tests), checks matching folds/readers/depths, counts one-way letters (`ΒΓΕΖΚΝΞΡΣ`) on mirror controls, and reports exact Fisher tests and 95% binomial CIs alongside what noise alone would yield on the front. With `--average` it counts only letters that also pass on the average of all 75 placements. |
 | [`scripts/blind_pack.py`](scripts/blind_pack.py) | `make`, `score` | Cuts uniform dark-on-light crops with a 5 mm scale bar, center ticks, and blue missing-support mask; mixes candidates, known letters, and matched `back`/`mirror`/`shifted` controls under numbered PNGs with `QUESTION.txt` while storing the key separately; scores reader agreement, known-letter recall, and false letters on controls. |
+| [`scripts/readings.py`](scripts/readings.py) | `draw`, `compare`, `settle` | Draws what a reader saw as an SVG overlay, each stroke with its own changing width, confidence as color and later rounds dashed; matches the letters of two readers within 1.5 mm; gives a third reader the open places without names, mixed with agreed ones; takes a name only from two of three readers and keeps every other place as open (see [reading a view by eye](references/reading.md)). |
 | [`scripts/where_lost.py`](scripts/where_lost.py) | CLI attrition table | Traces already-settled `known.json` letters step by step from `sheet` (papyrus support) and `map` (stroke contrast) through `letter` scoring and later stages (`NAME=FILE`), showing which stage loses the most letters and flagging letters that disappear at scoring and reappear from language context. |
 | [`scripts/guards_demo.py`](scripts/guards_demo.py) | End-to-end synthetic demo | Draws a synthetic 20-map sheet and runs `null_audit.py`, `check_run.py`, `where_lost.py`, and `blind_pack.py` on made-up scores in a single command (`python -B scripts/guards_demo.py "$WORK/guards-demo"`). |
 | [`examples/run.json`](examples/run.json) | Run-record template | Template configuring `jobs`, `sums`, `least_cover`, `pilot`, `start_minutes`, `machines`, `dollars_per_hour`, `limit`, `rented`, `results`, and `spent`. |
@@ -77,8 +78,13 @@ The [B2 paired adapter checkpoint](https://huggingface.co/mh0pe/vesuvius-b2-gree
 
 The skill uses original B2 by default to preserve the reference scores. To try the new checkpoint, use [`scripts/b2_adapters.py`](scripts/b2_adapters.py) (pinned to base manifest `dee02962...` and paired manifest `763b1898...`) or follow the [adapter comparison](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-paired#running-the-comparison) with its matching base weights. Adapters cover folds 0 and 3. Evaluate them separately with the same controls and record which checkpoint you used.
 
+The [fine-tuned B2](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader-finetuned) (1 January 2027) learnt further on 2,575 letters of rolled scrolls and on blank papyrus. On 2,001 places on the backs of sheets it gave **2%** a letter share of .5 or more, original B2 **62%**. On 1,076 letters of scrolls it had not been taught on, it was right first in **89%**, the original in **81%**. The kit's pass marks were set for original B2, so don't swap the weights. Run the fine-tuned version with the script and the table of chances on its page, and report it beside the original.
+
+**Best placement and average (1 January 2027).** `letter_rule.py` keeps the best of 75 placements on each map. With three ink readers at one depth, that let **13.7%** of 3,957 places on blank backs pass. Asking the average of all 75 as well let **1.0%** pass, and 98% of the letters that passed were right. Each result now says `holds_on_average`, and a letter without it is a lead ([table](references/run-guards.md#the-best-of-75-placements)).
+
 Additional protocol modules in this release:
 
+- **[Reading a view by eye](references/reading.md)** ([`scripts/readings.py`](scripts/readings.py)): the order of work before any model speaks, outlines with several widths, two readers and a third, and what flatters a reading.
 - **[PhotoCraft display protocol](references/photocraft.md)** (`kit/photocraft/`): exact PhotoCraft `0.24.6` LUTs (`SCURVE_LUT`, `LEVELS_64_192_LUT`), `0` support-sentinel preservation, CLI SHA-256 verification, and paired front/back plates with CSV receipts.
 - **[Mesh, seam, and ownership protocol](references/mesh.md)** (`kit/mesh/`): `tifxyz` (3D surface coordinate mesh stored as XYZ GeoTIFFs) auditing, `pos.npz` conversion, ASCII PLY topology check, tile-seam detection, `PlacementGuard` cross-gap/ownership enforcement, TIFF/PSD `8BIMLayr` tag `37724` visibility check, grid projection, and `64³` CT chunk-overlap check.
 - **[Geometry & turn-triage CLI](references/geometry-triage.md)** ([`scripts/geometry_triage.py`](scripts/geometry_triage.py)): thin CLI (`--mode {unwrap,coherence,turn-audit,mesh-qa}`) delegating to `vesuvius_core.fields` ([`mh0pe/vesuvius-accelerators`](https://github.com/mh0pe/vesuvius-accelerators)) and `turn_placement` / `geometry_qa` ([`mh0pe/cut-and-rejoin`](https://github.com/mh0pe/cut-and-rejoin)) when importable, with a compact pure-NumPy standalone fallback.
@@ -125,7 +131,7 @@ python -m pip install pytest pytest-cov
 NUMBA_DISABLE_JIT=1 python -m pytest --cov=scripts --cov=language --cov=kit --cov-config=.coveragerc --cov-fail-under=95 tests
 ```
 
-Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and **110 passed** at **99.91%** statement coverage across all 77 non-test modules. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
+Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and **125 passed** at **99.91%** statement coverage across all 78 non-test modules. One of the tests is skipped unless [`vesuvius-accelerators`](https://github.com/mh0pe/vesuvius-accelerators) lies beside this checkout. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
 
 ## Docker
 
@@ -162,7 +168,7 @@ Declared written=rev back=fwd mirror=False turn=0.
 Verify orientation against geometry, registration, support, pixel values and model identity separately. PNG checks cover structure and checksums only.
 ```
 
-Followed by one summary line per sign from `letter_rule.py` and `Scores require visual and physical review.`. The generated `$WORK/scores.json` maps each sign name to its control views and decision fields (`status`, `passes`, `fold`, `fold_checked`, `provisional`, `reader_order`, `depths`, `alphabet`, `note`). The artificial marks have no intended reading.
+Followed by one summary line per sign from `letter_rule.py` and `Scores require visual and physical review.`. The generated `$WORK/scores.json` maps each sign name to its control views and decision fields (`status`, `passes`, `holds_on_average`, `fold`, `fold_checked`, `provisional`, `reader_order`, `depths`, `alphabet`, `note`). The artificial marks have no intended reading.
 
 Example agent prompt:
 
@@ -176,7 +182,7 @@ Use $vesuvius-hunt to check the synthetic demo job. Compare the three views, exp
 2. **Prepare the job and run guard.** Copy [`examples/job.json`](examples/job.json) and [`examples/run.json`](examples/run.json) to a working directory outside this checkout. Paths resolve relative to those files. Supply registered Reader V3 and V5 grayscale PNGs on both faces at `−8, −4, 0, +4, +8` voxels, confirm the written face and orientation from geometry, and run `scripts/check_run.py before` before launching expensive batches.
 3. **Select the fold.** Check the [fold table](SKILL.md#run-a-local-letter-job) and [training manifest](https://huggingface.co/mh0pe/vesuvius-b2-greek-letter-reader/blob/main/training_manifest.json). Install a fold with `python scripts/setup_models.py --fold 0` (replacing `0` as needed). Run without `--fold` to build all four graphs for the separate row comparison.
 4. **Test the marks and audit noise.** Follow the [measurement protocol](references/protocol.md). Preserve your initial visual assessment and negative controls, [count how often noise passes](references/run-guards.md#how-often-does-noise-pass) with `scripts/null_audit.py`, and use [`scripts/where_lost.py`](scripts/where_lost.py) to locate where known letters drop out.
-5. **Run a blind check and test sequences.** Generate a shuffled review pack with [`scripts/blind_pack.py`](scripts/blind_pack.py) for a fresh reader, then consult the [language guide](language/README.md) to build local models and a passage index from texts you may use. Keep suggested letters and textual parallels distinct from observed strokes.
+5. **Run a blind check and test sequences.** Have [two readers outline a view and a third settle it](references/reading.md). Generate a shuffled review pack with [`scripts/blind_pack.py`](scripts/blind_pack.py) for a fresh reader, then consult the [language guide](language/README.md) to build local models and a passage index from texts you may use. Keep suggested letters and textual parallels distinct from observed strokes.
 
 ## Data & Reproducibility
 
@@ -203,6 +209,6 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developer setup, `NUMBA_DISABLE_JIT
 
 ## License & Attribution
 
-Source code in this repository is licensed under the **MIT License** ([`LICENSE`](LICENSE)). External model weights (`B2`, `B2 paired adapters`, and `Reader V5` are **`CC BY-NC 4.0`**; `Reader V3` is `MIT`), corpora, and Vesuvius Challenge Open Data scans retain their own licenses documented in [`references/sources.md`](references/sources.md).
+Source code in this repository is licensed under the **MIT License** ([`LICENSE`](LICENSE)). External model weights (`B2`, `B2 paired adapters`, `B2 fine-tuned`, and `Reader V5` are **`CC BY-NC 4.0`**; `Reader V3` is `MIT`), corpora, and Vesuvius Challenge Open Data scans retain their own licenses documented in [`references/sources.md`](references/sources.md).
 
 Open CT scroll scans are produced by the **EduceLab-Scrolls** initiative ([`arXiv:2304.02084`](https://doi.org/10.48550/arXiv.2304.02084)) under the [Vesuvius Challenge data terms](https://scrollprize.org/data).

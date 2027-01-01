@@ -64,6 +64,26 @@ python scripts/null_audit.py count "$WORK/scores.json" mirror="$WORK/mirror.json
 
 Keep every place you tried in the front job, the failed ones too. A list of winners always stands out. Each control is a full job under the full rule. The mirror and back values inside `scores.json` have to meet less and are no fair count. `--without` keeps letters you already know from helping your candidates. [`null_audit.py`](../scripts/null_audit.py) says how many passes noise alone would give for the places you tried, and whether the front has clearly more. If it says “too few to tell”, report that. Places on one sheet are not independent, so treat the chance as a screen. If you chose the best of several maps or settings, let the controls choose in the same way.
 
+### The best of 75 placements
+
+`letter_rule.py` tries 75 placements on each map, three sizes and small shifts, and keeps the best one. That helps with faint letters and with noise. So each result also says what the average of all 75 gives (`average`) and whether the letter passes there as well (`holds_on_average`). Count with that question too:
+
+```sh
+python scripts/null_audit.py count "$WORK/scores.json" mirror="$WORK/mirror.json" \
+  back="$WORK/back.json" shifted="$WORK/shifted.json" --average
+```
+
+Measured on 1 January 2027 with original B2 and the kit's pass marks, on 1,705 letters with settled names (17 scrolls) and 3,957 places on the backs of 13 scrolls. Maps at one depth, by Readers V3 and V4 and the Studio model.
+
+| Maps and placement | Letters that pass | Of these right | Blank backs that pass |
+|---|---:|---:|---:|
+| three readers together, best placement | 54% | 90% | 13.7% |
+| three readers together, also on average | 38% | 98% | 1.0% |
+| V3 alone, best placement | 88% | 71% | 56% |
+| V3 alone, average | 43% | 92% | 3.9% |
+
+The average costs real letters, too. Keep those as leads. Never take a pass from one map and one placement for evidence. The full rule also asks for five depths, which this test didn't have.
+
 A test that finds nothing proves no bare papyrus either, until it has shown that it finds letters you know. The last section counts that.
 
 For words and rows, `null_audit.py rows "$WORK/rows.json" "$WORK/null-rows.json"` shuffles the letters within each row. Put both files through the same [language check](../language/README.md) and the same rule, write the outcomes down as `{"1": true, "2": false}`, and count them in the same way.
@@ -76,6 +96,8 @@ python scripts/blind_pack.py score "$WORK/key.json" "$WORK/reader-1.json" "$WORK
 ```
 
 `letters.json` holds your readings, `{"proposed": {"p1": "Β"}, "known": {"k1": "Ε"}}`. [`blind_pack.py`](../scripts/blind_pack.py) cuts pictures of one size and scale and gives them numbers for names. It mixes your candidates with known letters and with controls: the same places on the back, mirrored one-way letters and shifted places. Give a fresh AI reader the pack folder and nothing else. Keep the key where it cannot look, and score when all answers are in.
+
+To read a whole view instead of single places, and to settle it with a third reader, see [reading a view by eye](reading.md#two-readers-and-a-third).
 
 A reader that misses known letters cannot tell you that a place is empty. One that names letters on many controls cannot support a reading. Agreement between two readers means little if they agree on letters in the controls too.
 

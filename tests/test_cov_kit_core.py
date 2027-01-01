@@ -464,6 +464,8 @@ def test_letter_rule_full(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                 y[0, 0] = np.nan
             elif self.mode == "pass_beta":
                 y[:, 1] = 0.85
+            elif self.mode == "lucky_beta":
+                y[:: 75, 1] = 0.85
             elif self.mode == "iota":
                 y[:, lr.LET.index("Ι")] = 0.85
             return [y]
@@ -479,11 +481,17 @@ def test_letter_rule_full(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     scores_only = lr.onemap(sess, img, [(60.0, 60.0, 0.0)], 0.1, False, False, with_support=False)
     assert scores_only.shape == (1, 24)
 
-    scores_sup, sup = lr.onemap(
+    scores_sup, sup, mean = lr.onemap(
         sess, img, [(60.0, 60.0, 0.0), (2.0, 2.0, 15.0)], 0.1, True, True, with_support=True
     )
-    assert scores_sup.shape == (2, 24)
+    assert scores_sup.shape == mean.shape == (2, 24)
     assert bool(sup[0]) is True and bool(sup[1]) is False
+    assert np.allclose(mean, scores_sup)
+    # One placement of 75 sees a letter: the best one says .85, the average next to nothing.
+    best, _, mean = lr.onemap(
+        _FakeSession("lucky_beta"), img, [(60.0, 60.0, 0.0)], 0.1, False, False, with_support=True
+    )
+    assert best[0, 1] == pytest.approx(0.85) and mean[0, 1] == pytest.approx((0.85 + 0.74) / 75)
 
     with pytest.raises(ValueError, match="Non-finite B2 scores"):
         lr.onemap(_FakeSession("nan"), img, [(60.0, 60.0, 0.0)], 0.1, False, False)
@@ -494,12 +502,22 @@ def test_letter_rule_full(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert r_pass["numerical_pass"] is True and r_pass["letter"] == "Β"
 
     # Cover all decide() branches: numerical_pass, upright_only, symmetric+veto, open, unsupported->provisional
-    base_v = lambda let, num, sup=True: dict(letter=let, share=0.8, second="Γ", second_share=0.1, numerical_pass=num, supported=sup)
+    base_v = lambda let, num, sup=True, avg=None: dict(
+        letter=let, share=0.8, second="Γ", second_share=0.1, numerical_pass=num, supported=sup,
+        average=dict(letter=avg or let, numerical_pass=num and avg != "-"),
+    )
     assert lr.decide({"written": base_v("Β", True), "back": base_v("Γ", False), "mirror": base_v("Γ", False)})["status"] == "numerical_pass"
     assert lr.decide({"written": base_v("Ι", True), "back": base_v("Γ", False), "mirror": base_v("Γ", False)})["status"] == "upright_only"
     assert lr.decide({"written": base_v("Α", True), "back": base_v("Α", True), "mirror": base_v("Α", True)})["status"] == "vetoed"
     assert lr.decide({"written": base_v("Β", False), "back": base_v("Γ", False), "mirror": base_v("Γ", False)})["status"] == "open"
     assert lr.decide({"written": base_v("Β", True, False), "back": base_v("Γ", False), "mirror": base_v("Γ", False)})["status"] == "provisional"
+    # The average never changes the status. It only says what the pass rests on.
+    for avg, held in ((None, True), ("-", False), ("Ε", False)):
+        said = lr.decide({"written": base_v("Β", True, True, avg), "back": base_v("Γ", False), "mirror": base_v("Γ", False)})
+        assert said["status"] == "numerical_pass" and said["holds_on_average"] is held
+        assert any("best placement" in note for note in said["note"]) is not held
+    vetoed = lr.decide({"written": base_v("Α", True), "back": base_v("Α", True), "mirror": base_v("Α", True)})
+    assert vetoed["holds_on_average"] is False
 
     # Build a valid job directory with unique grayscale PNGs for main()
     job_dir = tmp_path / "jobdir"
@@ -539,6 +557,8 @@ def test_letter_rule_full(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     out_json = job_dir / "scores.json"
     res = lr.main(job_path, out_json, scroll=None, provisional=True)
     assert out_json.is_file() and set(res) == {"s_pt", "s_ang", "s_box"}
+    assert res["s_pt"]["written"]["average"]["letter"] == "Β"
+    assert res["s_pt"]["written"]["average"]["share"] == pytest.approx(0.85)
 
     monkeypatch.setattr(lr.cv2, "imread", lambda *a, **kw: None)
     with pytest.raises(ValueError, match="Cannot decode"):
@@ -981,6 +1001,14 @@ def test_bend_kit_all_eight_modules(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     a_est, cl_est = df.est(hist, 0, sg=0.0)
     a_pr, _ = df.est(hist, 0, sg=1.0, prior=a_est)
     assert a_est.shape == (4, 4) and (cl_est > 0.2).all() and a_pr.shape == (4, 4)
+    # Fibres at a known angle are read back for even and odd search widths. bend.py uses 7.
+    for lean in (-11.3, 0.0, 3.5):
+        for c in (0, 90):
+            off = (2 * ang_bins - 89 - lean - c + 90) % 180 - 90
+            known = np.broadcast_to(1 + 6 * np.exp(-0.5 * (off / 4) ** 2), (4, 4, 90)).astype("f4")
+            for width in (6, 7, 24):
+                read = df.est(known, c, R=width, prior=np.full((4, 4), lean + 0.6))[0]
+                assert np.abs(read - lean).max() < 0.05
 
     d1 = tmp_path / "d1.npz"
     d2 = tmp_path / "d2.npz"

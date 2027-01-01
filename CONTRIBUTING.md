@@ -40,7 +40,7 @@ NUMBA_DISABLE_JIT=1 PYTHONDONTWRITEBYTECODE=1 python -m pytest \
   tests
 ```
 
-All 77 non-test Python modules across `scripts/`, `language/`, and `kit/` are tracked in `.coveragerc`, and pull requests must keep total statement coverage at **95% or higher**. Do not add `# pragma: no cover` annotations to bypass untested branches; write deterministic offline synthetic fixtures instead.
+All 78 non-test Python modules across `scripts/`, `language/`, and `kit/` are tracked in `.coveragerc`, and pull requests must keep total statement coverage at **95% or higher**. Do not add `# pragma: no cover` annotations to bypass untested branches; write deterministic offline synthetic fixtures instead.
 
 ## Docker Build & Verification
 

@@ -5,6 +5,8 @@ python kit/letters/letter_rule.py job.json scores.json --scroll "$SCROLL"
 See examples/job.json. A point is [x,y] or [x,y,slope_degrees] in stored
 pixels. A box [x0,y0,x1,y1] supplies only its center. The scorer repeats
 preflight. Add --provisional for an incomplete set of readers or depths.
+The rule takes the best of 75 placements on each map. Each result also says
+whether the letter holds on the average of all 75.
 Without --scroll or a job.scroll identifier, results remain provisional.
 Only a visual review of the marks and physical controls can support a reading.
 """
@@ -56,7 +58,10 @@ def reader(fold):
 
 
 def onemap(S, a, P, mm, flip, turn, *, with_support=False):
-    """Keep the original best of 75 placements and audit its support separately."""
+    """Keep the original best of 75 placements and audit its support separately.
+
+    With support, also return the shares averaged over all 75 placements.
+    """
     ok = a > 0
     crops, bounds = [], []
     for s in SCALES:
@@ -101,7 +106,7 @@ def onemap(S, a, P, mm, flip, turn, *, with_support=False):
             and 0 <= y0 <= y1 < a.shape[0]
             and ok[y0 : y1 + 1, x0 : x1 + 1].all()
         )
-    return scores, np.array(supported, dtype=bool)
+    return scores, np.array(supported, dtype=bool), Y.mean(1)
 
 
 def rule(P):
@@ -127,6 +132,23 @@ def rule(P):
     )
 
 
+def on_average(P):
+    """Put the shares averaged over all placements through the same numerical test."""
+    keep = "letter", "share", "second", "second_share", "numerical_pass"
+    result = rule(P)
+    return {k: result[k] for k in keep}
+
+
+def holds(view):
+    """Does the letter that passes at its best placement also pass on average?"""
+    average = view["average"]
+    return bool(
+        view["numerical_pass"]
+        and average["numerical_pass"]
+        and average["letter"] == view["letter"]
+    )
+
+
 def decide(views, provisional=False):
     """Apply coverage and back vetoes without changing the scores."""
     written, back, mirror = [views[k] for k in ("written", "back", "mirror")]
@@ -139,6 +161,8 @@ def decide(views, provisional=False):
         notes.append("The shape may be symmetric. Check direction independently.")
     if veto:
         notes.append("The registered back passes with the same name.")
+    if written["numerical_pass"] and not holds(written):
+        notes.append("Passes only at the best placement, not on average. Treat as a lead.")
     if not all(view["supported"] for view in views.values()):
         provisional = True
         notes.append(
@@ -161,6 +185,7 @@ def decide(views, provisional=False):
         views,
         status=status,
         passes=written["passes"],
+        holds_on_average=written["passes"] and holds(written),
         veto=veto,
         provisional=bool(provisional),
         note=notes,
@@ -183,13 +208,13 @@ def main(job, out=None, *, scroll=None, provisional=False):
     ]
     readers, depths = list(J["maps"]), J["depths"]
     fold_checked = scroll is not None or "scroll" in J
-    scores, support = {}, {}
+    scores, averages, support = {}, {}, {}
     for side, face, flip in (
         ("written", J["written"], mir),
         ("mirror", J["written"], not mir),
         ("back", J["back"], not mir),
     ):
-        batch, covered = [], []
+        batch, mean, covered = [], [], []
         for name in readers:
             for d in depths:
                 path = source.parent / J["maps"][name].format(face=face, d=d)
@@ -198,19 +223,24 @@ def main(job, out=None, *, scroll=None, provisional=False):
                     raise ValueError(
                         f"Cannot decode {name} {face} {d} on the expected grid."
                     )
-                q, valid = onemap(
+                q, valid, average = onemap(
                     S, a.astype("f4"), points, mm, flip, turn, with_support=True
                 )
                 batch.append(q)
+                mean.append(average)
                 covered.append(valid)
-        scores[side] = np.stack(batch).reshape(
-            len(readers), len(depths), len(names), 24
-        )
+        shape = len(readers), len(depths), len(names), 24
+        scores[side] = np.stack(batch).reshape(shape)
+        averages[side] = np.stack(mean).reshape(shape)
         support[side] = np.stack(covered).all(0)
     results = {}
     for i, name in enumerate(names):
         views = {
-            k: dict(rule(v[:, :, i]), supported=bool(support[k][i]))
+            k: dict(
+                rule(v[:, :, i]),
+                supported=bool(support[k][i]),
+                average=on_average(averages[k][:, :, i]),
+            )
             for k, v in scores.items()
         }
         result = decide(views, provisional or not fold_checked)
@@ -231,6 +261,7 @@ def main(job, out=None, *, scroll=None, provisional=False):
             f"{name} {result['status']} {w['letter']} {w['share']:.3f} "
             f"next {w['second']} {w['second_share']:.3f} "
             f"depths {w['depths_that_lead']}/{len(depths)} "
+            f"average {w['average']['letter']} {w['average']['share']:.3f} "
             f"mirror {m['letter']} {m['share']:.3f} back {b['letter']} {b['share']:.3f}",
             *result["note"],
         )

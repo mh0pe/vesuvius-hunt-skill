@@ -9,6 +9,7 @@ python scripts/null_audit.py rows "$WORK/rows.json" "$WORK/null-rows.json"
 python scripts/null_audit.py count "$WORK/scores.json" mirror="$WORK/mirror.json" ...
     compares the front with any number of controls. It reads scores from
     letter_rule.py, or {"name": true, false or null} from any other test.
+    --average counts only letters that hold on the average of all placements.
 """
 
 import argparse
@@ -107,16 +108,19 @@ def rows(source, target, times=20, seed=1):
     print(f"{len(out)} shuffled rows, {times} for each row in order")
 
 
-def load(path, without=()):
+def load(path, without=(), average=False):
     """Return the letters that passed, usable and all tries, and the settings."""
     passed, usable, settings = [], 0, set()
     results = [r for name, r in read(path).items() if name not in without]
     for result in results:
         letter, verdict = None, result
+        ready = not average or (isinstance(result, dict) and "holds_on_average" in result)
+        require(ready, f"{Path(path).name} has no averages. Score it with letter_rule.py again.")
         if isinstance(result, dict):
             settings.add((result["fold"], *result["reader_order"], *result["depths"]))
             letter = result["written"]["letter"]
-            verdict = None if result["provisional"] else result["passes"]
+            verdict = result["holds_on_average" if average else "passes"]
+            verdict = None if result["provisional"] else verdict
         require(verdict in (True, False, None), "Use true, false or null for each name.")
         usable += verdict is not None
         if verdict:
@@ -131,11 +135,11 @@ def chance(ours, n, theirs, m):
     return float(fisher_exact(table, alternative="greater")[1])
 
 
-def count(front, controls, without=()):
+def count(front, controls, without=(), average=False):
     """Compare the front with each control under the same rule and settings."""
     require("front" not in controls, "Name a control mirror, back, shifted or anything but front.")
-    sets = {name: load(path) for name, path in controls.items()}
-    sets = {"front": load(front, without), **sets}
+    sets = {name: load(path, average=average) for name, path in controls.items()}
+    sets = {"front": load(front, without, average), **sets}
     settings = {frozenset(s[3]) for s in sets.values()}
     require(
         len(settings) == 1 and len(*settings) <= 1,
@@ -208,6 +212,7 @@ def main(argv=None):
     step.add_argument("front", type=Path)
     step.add_argument("controls", nargs="+", metavar="NAME=FILE")
     step.add_argument("--without", type=Path, help="known.json, names the front leaves out")
+    step.add_argument("--average", action="store_true", help="count letters that hold on average")
     step.add_argument("--out", type=Path, help="save the counts in a new private file")
     args = parser.parse_args(argv)
     try:
@@ -218,7 +223,9 @@ def main(argv=None):
         else:
             known = read(args.without) if args.without else ()
             controls = unique_object([c.split("=", 1) for c in args.controls])
-            report = count(args.front, controls, known)
+            report = count(args.front, controls, known, args.average)
+            if args.average:
+                print("Counted are letters that hold on the average of all placements.")
             show(report)
             if args.out:
                 write(args.out, report)

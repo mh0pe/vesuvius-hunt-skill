@@ -14,6 +14,14 @@ Use [`kit/photocraft/photocraft.py`](../kit/photocraft/photocraft.py) when creat
    The exact 256-entry LUTs (`SCURVE_LUT`, `LEVELS_64_192_LUT`) are embedded in `kit/photocraft/photocraft.py` for offline deterministic replay without requiring the CLI binary.
 5. **SHA-256 receipts.** Save the paired-plate CSV receipt beside every generated plate (raw SHA-256, transformed SHA-256, plate SHA-256, `raw_zero_px`, `out_zero_px`, mode, and sentinel flag).
 
+## Tuning for faint ink
+
+1. **Tune the patch in front of you.** One setting for a whole sheet loses faint strokes in its dark parts. Shift the levels until the faint strokes stand out, then put the same values over the back. If strokes appear there too, the setting makes them.
+2. **Fade, don't cut.** A hard black point throws faint ink away for good. A stroke ends about half way down from its own height to the papyrus around it, not at one gray value for the whole sheet. Leave ghosts in the plate as ghosts.
+3. **Keep the readers and depths apart.** In an average, a stroke that only one reader sees at one depth fades. Look at each map by itself, or use a color for each, and don't judge ink on an average.
+4. **Distrust toning, band and line filters.** They can draw letters on blank papyrus. Count on the back before you use one.
+5. **Write the setting down** with the reading. [Outlines](reading.md#outline-the-strokes) belong over the untouched map as well as the tuned one.
+
 ## Quick usage
 
 ```python

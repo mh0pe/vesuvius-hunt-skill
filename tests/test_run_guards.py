@@ -370,8 +370,11 @@ def test_no_room_beside_the_letters(work, tmp_path, capsys):
     assert not (tmp_path / "null2/shifted.json").exists()
 
 
-def made_up_reader(always=False):
-    """Stand in for B2. Ink that leans left is an Ε, even ink an Ο. Or everything is an Ε."""
+def made_up_reader(always=False, steady=True):
+    """Stand in for B2. Ink that leans left is an Ε, even ink an Ο. Or everything is an Ε.
+
+    If not steady, it sees them at the best placement only.
+    """
 
     def onemap(_, a, places, mm, flip, turn, *, with_support=False):
         shares, covered = np.full((len(places), 24), 0.02), []
@@ -384,7 +387,7 @@ def made_up_reader(always=False):
             elif left > 60 and left > right - 20:
                 shares[i, letter_rule.LET.index("Ο")] = 0.9
             covered.append(a[y - 75 : y + 76, x - 75 : x + 76].all())
-        return shares, np.array(covered)
+        return shares, np.array(covered), shares if steady else shares / 3
 
     return onemap
 
@@ -425,6 +428,31 @@ def test_a_reader_that_sees_letters_everywhere_does_not(work, monkeypatch, capsy
     assert code == 0 and "Do not report these letters. Noise does as well:" in said
     # The veto applies to the controls as it does to the front, so nothing passes at all.
     assert null_audit.count(front, controls)["front"]["passed"] == 0
+
+
+def test_letters_of_the_best_placement_alone_can_be_left_out(work, monkeypatch, capsys):
+    front, controls = score_all(work, monkeypatch)
+    usual = null_audit.count(front, controls)
+    assert null_audit.count(front, controls, average=True) == usual
+    front.unlink()
+    for path in controls.values():
+        path.unlink()
+    front, controls = score_all(work, monkeypatch, steady=False)
+    assert null_audit.count(front, controls) == usual
+    words = [f"{name}={path}" for name, path in controls.items()]
+    code, said = cli(null_audit, "count", front, *words, "--average", capsys=capsys)
+    assert code == 0 and "hold on the average of all placements" in said
+    assert "front: 0 of 8 pass" in said and "mirror: 0 of 8 pass" in said
+    results = check_run.read(front)
+    guards_demo.save(work / "older.json", {
+        name: {k: v for k, v in result.items() if k != "holds_on_average"}
+        for name, result in results.items()
+    })
+    plain = write_plain(work / "plain.json", 3, 1)
+    for old in (work / "older.json", plain):
+        code, said = cli(null_audit, "count", old, f"back={old}", "--average", capsys=capsys)
+        assert code == 1 and "has no averages" in said
+        assert cli(null_audit, "count", old, f"back={old}", capsys=capsys)[0] == 0
 
 
 def test_one_way_letters_are_the_ones_the_rule_calls_directional():

@@ -3,11 +3,11 @@ import numpy as np; from scipy.ndimage import gaussian_filter as G
 HW=7.
 def est(H,c,sg=1.,R=24,prior=None,hw=None):
     hw=hw or HW
-    S=np.stack([G(H[...,i],sg) for i in range(H.shape[-1])],-1) if sg else H; S=G(S,(0,0,.6),mode='wrap'); off=np.arange(-R-14,R+15,2); i=((off+c+90)//2)%90; v=S[...,i]; med=np.median(S,-1)+1e-9
-    p=0 if prior is None else np.nan_to_num(prior)[...,None]; w=np.where(np.abs(off+1-p)<=R,v,0); a=off[w.argmax(-1)]+1.; pk=w.max(-1)
+    S=np.stack([G(H[...,i],sg) for i in range(H.shape[-1])],-1) if sg else H; S=G(S,(0,0,.6),mode='wrap'); off=np.arange(-R-14,R+15,2); i=((off+c+90)//2)%90; off=(off+c)//2*2+1.-c; v=S[...,i]; med=np.median(S,-1)+1e-9    # off: middle of each bin, for odd R too
+    p=0 if prior is None else np.nan_to_num(prior)[...,None]; w=np.where(np.abs(off-p)<=R,v,0); a=off[w.argmax(-1)]; pk=w.max(-1)
     lo=np.minimum(np.take_along_axis(v,np.clip(w.argmax(-1)-8,0,len(off)-1)[...,None],-1),np.take_along_axis(v,np.clip(w.argmax(-1)+8,0,len(off)-1)[...,None],-1))[...,0]
     for _ in range(10):
-        d=off+1.-a[...,None]; t=np.maximum(v-lo[...,None],0)*np.maximum(0,1-(d/hw)**2)**2; a=a+(t*d).sum(-1)/np.maximum(t.sum(-1),1e-9)*1.3
+        d=off-a[...,None]; t=np.maximum(v-lo[...,None],0)*np.maximum(0,1-(d/hw)**2)**2; a=a+(t*d).sum(-1)/np.maximum(t.sum(-1),1e-9)*1.3
     return a,(pk-lo)/med
 if __name__=='__main__':
     import sys

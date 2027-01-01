@@ -24,7 +24,7 @@ For a three-depth product begin at zero with +4 beside it and retain −4. Compa
 
 Start with the whole permitted chart, boundaries, scale and adjacent lines. Inspect margins, intervening spaces and neighboring columns beyond detected peaks. Verify the dimensions the reviewer actually receives. If downsampled, add the largest lossless native sections the display supports, keeping the short axis intact where practical. A starting budget is 10 million pixels and 6,000 pixels per side. At 31.64 µm per pixel overlap by at least 512 pixels, about 16.2 mm. Preserve comparable physical context at other pitches. Recenter edge cases so both flanks are visible.
 
-Match the bounds of written maps, alternate depths, backs and support. Record zero-based half-open bounds, scale, plane, orientation, transformations and hashes. Count shared observations once. Smaller details can clarify a stroke. Display changes leave scoring apertures and CT scope unchanged. Save the first pass and score enlarged follow-ups separately. Distinguish screened, visually inspected, native-scale and unseen areas.
+Match the bounds of written maps, alternate depths, backs and support. Record zero-based half-open bounds, scale, plane, orientation, transformations and hashes. Count shared observations once. Smaller details can clarify a stroke. [Reading a view by eye](reading.md) gives the order of work and a form for outlines. Display changes leave scoring apertures and CT scope unchanged. Save the first pass and score enlarged follow-ups separately. Distinguish screened, visually inspected, native-scale and unseen areas.
 
 ## Complete the language checks
 
@@ -49,6 +49,8 @@ Use the local letter grid, spacing, margins and column order to choose the next 
 Keep open gaps unlettered. If a separately authorized repaired tracing arrives, mask the repaired area and repeat the test. Report any dependence on the fill. For replication, register by physical scan positions, measure separation across the patch and verify a genuinely different tracing start or slant. Freeze boxes, transforms, controls and pass criteria before seeing the second result. Reapply the full rule. Two renders on the same surface count once. A failed replication returns a letter to a lead. **Medium** requires the same letter on a distinct tracing, surrounding rows and coordinator review.
 
 After the other gates pass, use a fresh authorized AI reviewer for an independent visual check. Provide only neutral, shuffled views and the question. Use matched context, dark strokes on light, a 5 mm scale bar and as many control views as candidates, including backs and reflections. Keep the answer key and proposed readings separate. The [blind pack](run-guards.md#a-blind-reader) makes such views and scores the answers.
+
+For a whole view with unknown letters, have [two readers outline what they see and a third settle it](reading.md#two-readers-and-a-third).
 
 > For each view independently, describe the strokes and their positions. List possible Greek capitals with shares out of 100 including a no-letter option. Which direction reads better, direct or mirrored? Record uncertainty. Avoid guessing words.
 
