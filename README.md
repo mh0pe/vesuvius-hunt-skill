@@ -146,7 +146,7 @@ python -m pip install pytest pytest-cov
 NUMBA_DISABLE_JIT=1 python -m pytest --cov=scripts --cov=language --cov=kit --cov-config=.coveragerc --cov-fail-under=95 tests
 ```
 
-Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and **136 passed** at **99.90%** statement coverage across all 80 non-test modules. One of the tests is skipped unless [`vesuvius-accelerators`](https://github.com/mh0pe/vesuvius-accelerators) lies beside this checkout. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
+Expected output includes `Indexed 2 documents, 2 tokens`, `OK` from `language/test_local.py`, and **141 passed** at **99.90%** statement coverage across all 81 non-test modules. One of the tests is skipped unless [`vesuvius-accelerators`](https://github.com/mh0pe/vesuvius-accelerators) lies beside this checkout. Set `HUNT_DISABLE_FAST_SEARCH=1` to force the pure NumPy/SciPy fallback when comparing parity.
 
 ## Docker
 
