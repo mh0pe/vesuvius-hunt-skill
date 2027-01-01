@@ -9,7 +9,7 @@ description = "Agent skill for reviewing Herculaneum ink maps, log-odds fusion, 
 requires-python = ">=3.12"
 
 [project.entry-points."commitizen.scheme"]
-year_month_letter = "kit.cz_year_month_letter:YearMonthLetterScheme"
+year_month_letter_hunt = "kit.cz_year_month_letter:YearMonthLetterScheme"
 
 [tool.setuptools.packages.find]
 include = ["kit*"]
@@ -19,7 +19,7 @@ namespaces = true
 name = "cz_conventional_commits"
 version = "2027.1.a"
 version_provider = "pep621"
-version_scheme = "year_month_letter"
+version_scheme = "year_month_letter_hunt"
 tag_format = "v$version"
 ignored_tag_formats = ["december-2026-prize", "v0.*"]
 update_changelog_on_bump = true
