@@ -38,6 +38,7 @@ flowchart TD
 
 - [Falsification-Gate Pipeline](#falsification-gate-pipeline)
 - [Run Guards, Null Audits, Blind Packs & Lost-Letter Attrition](#run-guards-null-audits-blind-packs--lost-letter-attrition)
+- [Multi-Reader Evidence Fusion & Layered 3D Export](#multi-reader-evidence-fusion--layered-3d-export)
 - [New B2 Checkpoint & Protocol Modules](#new-b2-checkpoint--protocol-modules)
 - [Prerequisites](#prerequisites)
 - [Quick Start (Offline Synthetic Data)](#quick-start-offline-synthetic-data)
@@ -71,6 +72,15 @@ python -B scripts/guards_demo.py "$WORK/guards-demo"
 ```
 
 *Design credit:* The run guards take up ideas from the [Villa Agent Toolkit](https://github.com/rk23/villa-agent-toolkit) by rk23 (posted 29 December 2026): pre-run checks, null-control audits, blind review panels, and stage-by-stage loss tables. Because that toolkit showed no license on 1 January 2027, no text or code was copied; all scripts here were written anew for Greek letters on ink maps (see [`references/sources.md`](references/sources.md)).
+
+## Multi-Reader Evidence Fusion & Layered 3D Export
+
+Two scroll-agnostic, MIT-licensed modules under `kit/` depend only on NumPy, SciPy, and the Python standard library (no `trimesh`, `vtk`, or external JavaScript CDN dependencies):
+
+| Module | Functions | What It Provides |
+| --- | --- | --- |
+| [`kit/evidence_fusion.py`](kit/evidence_fusion.py) | `auto_level_layer`, `sum_log_odds`, `strongest_plate`, `relative_stroke_mask`, `contrast_and_ghost_metrics`, `export_variable_width_svg` | Per-layer papyrus-median auto-leveling (keeping faint below-baseline values unclipped and `0`/`NaN` sentinels as `NaN`), additive log-odds multi-reader/multi-depth fusion, elementwise strongest-evidence view with `reader_argmax` attribution, connected-component relative half-height stroke thresholding that preserves faint ghost strokes, matched-support clear/ghost/blank contrast metrics, and standalone XML-escaped variable-width SVG heatmap export. |
+| [`kit/layered_3d.py`](kit/layered_3d.py) | `LayerMesh`, `build_layered_mesh`, `export_glb`, `export_stl`, `export_layered_html` | Pure-NumPy/SciPy extraction of partitioned triangle meshes from 2D `(L, H, W)` or 3D `(L, D, H, W)` stacks with optional `(H, W, 3)` `tifxyz`-style coordinates (matching [`kit/mesh/tifxyz.py`](kit/mesh/tifxyz.py)), spec-compliant binary glTF 2.0 (`.glb`) export with named mesh nodes and RGBA attributes, binary `STL` export (`84 + 50 * n_tri` bytes) with outward face normals, and a self-contained offline HTML5 Canvas 3D viewer with toggleable layers, drag-to-orbit, zoom, and rolled/flat projection switching. |
 
 ## New B2 Checkpoint & Protocol Modules
 
@@ -205,7 +215,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developer setup, `NUMBA_DISABLE_JIT
 
 1. Run `python -B scripts/smoke.py`, `python -B language/test_local.py`, and `python -m pytest -q tests`.
 2. Verify relative Markdown links and Table of Contents anchors resolve on disk.
-3. **Data hygiene:** Never include unpublished readings, sealed or embargoed scroll coordinates (`PHerc. 1447` or other restricted material), model weights, or raw `CC BY-NC 4.0` manuscript imagery in issues or PRs. Use synthetic fixtures only.
+3. **Data hygiene:** Never include unpublished readings, sealed or embargoed scroll coordinates (restricted or unannounced material), model weights, or raw `CC BY-NC 4.0` manuscript imagery in issues or PRs. Use synthetic fixtures only.
 
 ## License & Attribution
 
