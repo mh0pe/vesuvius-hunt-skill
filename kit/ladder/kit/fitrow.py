@@ -16,7 +16,7 @@ from lm import language_asset
 HERE=os.path.dirname(os.path.realpath(__file__)); LET='ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'; IX={c:i for i,c in enumerate(LET)}; IX['Ϲ']=IX['Σ']; IX['C']=IX['Σ']
 EPS=.12; DIV=.5; HW=4.; UNK=.04; SIGN=.005; ROOM=1      # share kept for "the shape misleads", how far common letters are held back, weight of a papyrus word, share of words in no list, how often a scribe's sign stands between words
 UPR=os.environ.get('UPRIGHT','upright'); WITH=np.array([c in 'ΒΓΗΙΚΝΠΡΤΥΦΨ' for c in LET])  # 'upright' treats Ι as evidence for any upright stroke
-LSB=lambda a: (a.max()+np.log(np.exp(a-a.max()).sum())) if len(a) else -np.inf
+LSB=lambda a: (a.max()+np.log(np.exp(a-a.max()).sum())) if len(a) and a.max()>-np.inf else -np.inf
 class Words:
     def __init__(s,f=None,drop=(),nmax=16):
         with open(f or language_asset("words.pkl"), "rb") as stream:
@@ -153,8 +153,9 @@ def fit(E,W,best=40,keep=60):
         for i in np.argsort(-m)[:best]: O.append((float(np.exp(m[i])),'middle',0,T[0][i],0.))
     # the best whole readings
     X=[[(F[0],())]]+[[] for _ in range(n)]
+    parts_by_k={k_:v_ for _,_,k_,v_,_ in parts}
     for k in range(1,n+1):
-        if k in W.SUF: v=parts[k-1][3] if parts[k-1][2]==k else sc(W.SUF[k],0)-lS; X[k]+=[(v[i],(('end',0,W.SUF[k][0][i]),)) for i in np.argsort(-v)[:best]]
+        if k in W.SUF: v=parts_by_k[k] if k in parts_by_k else sc(W.SUF[k],0)-lS; X[k]+=[(v[i],(('end',0,W.SUF[k][0][i]),)) for i in np.argsort(-v)[:best]]
     for b in range(1,n+1):
         for a in range(b):
             if (a,b-a) in WD: v=WD[a,b-a]; t=np.argsort(-v)[:best]; X[b]+=[(s+v[i],h+(('word',a,W.W[b-a][0][i]),)) for s,h in X[a][:keep] for i in t]
@@ -191,9 +192,9 @@ def count(A,W,least=4):
 def run(row,W,shuffles=200,seed=0):
     P=[]; V=row.get('variants') or [row['slots']]; LW=[]
     for S,g in [(f,{v[j].get('i') for j in range(len(v)-1) if 'gap' in v[j+1]}) for v in V for f in forms(v)]:
-        if len(S)<3 or len(S)>16: continue
+        if len(S)<3 or len(S)>60: continue
         E=np.stack([shape(s,W.f) for s in S]); P.append((S,E)+fit(E,W)); LW.append(room(S,g) if ROOM else 0.)
-    if not P: return dict(name=row.get('name'),error='needs 3 to 16 slots')
+    if not P: return dict(name=row.get('name'),error='needs 3 to 60 slots')
     z=np.array([p[4] for p in P])+np.array(LW); w=np.exp(z-LSB(z)); M=collections.defaultdict(float); Q=[]; PL={}
     for p,x in zip(P,w):
         I=[t.get('i') if t.get('i') is not None else j for j,t in enumerate(p[0])]; X=[t.get('x') for t in p[0]]

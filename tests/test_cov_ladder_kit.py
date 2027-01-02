@@ -469,7 +469,7 @@ def test_fitrow_module_and_cli(tmp_path, monkeypatch):
     # run: too short error
     err_res = fitrow.run({"name": "short", "slots": [{"x": 1.0}]}, W, shuffles=5)
     assert "error" in err_res
-    assert "needs 3 to 16 slots" in fitrow.text(err_res)
+    assert "needs 3 to 60 slots" in fitrow.text(err_res)
 
     # run: single form + mirrored
     single_row = {
